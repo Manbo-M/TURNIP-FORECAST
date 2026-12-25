@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1020">
+<title>TURNIP FORECAST | カブ価分析</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://unpkg.com/@phosphor-icons/web"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap');
+:root{--bg:#0b1020;--side:#10182b;--panel:#151e32;--panel2:#1b2942;--border:#293650;--text:#e7edfa;--muted:#8492ad;--green:#50d69a;--blue:#6595ff;--purple:#9b88ff;--gold:#f5c76b;--red:#ff777f}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:Inter,"Noto Sans JP",sans-serif;min-height:100vh}
+button,input,select{font:inherit}button{cursor:pointer}
+.app{min-height:100vh}
+.sidebar{position:fixed;inset:0 auto 0 0;width:238px;background:var(--side);border-right:1px solid var(--border);padding:25px 16px;display:flex;flex-direction:column;z-index:10}
+.brand{text-align:center;padding:8px 5px 25px;border-bottom:1px solid var(--border)}
+.brand-mark{font-size:34px;color:var(--green);display:flex;justify-content:center;align-items:center}.brand-mark i{font-size:34px}
+.nav button i,.mobile-nav button i,.label i,.card-title h3 i,.week i{font-size:1.15em;vertical-align:-.12em;margin-right:7px}.nav button i{width:18px;text-align:center;margin-right:9px}.mobile-nav button i{display:block;font-size:18px;margin:0 0 3px}.card-title h3 i{margin-right:6px}.brand h1{font-size:21px;line-height:1.15;letter-spacing:1px}.brand p{font-size:9px;color:var(--muted);margin-top:8px;letter-spacing:1px}
+.nav{display:grid;gap:8px;margin-top:25px}.nav button{border:1px solid transparent;background:none;color:#aab6cb;text-align:left;padding:13px;border-radius:10px;font-size:12px;font-weight:600}.nav button.active{background:linear-gradient(110deg,#263e77,#27336c);border-color:#405ba0;color:white}.nav button:hover{background:#1b2942;color:white}
+.side-foot{margin-top:auto;color:var(--muted);font-size:10px;line-height:1.9;padding:10px}.online{color:var(--green)}
+.main{margin-left:238px;padding:28px 30px 40px;max-width:1700px}
+.mobile-head,.mobile-nav{display:none}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:22px}.topbar h2{font-size:21px}.topbar p{font-size:11px;color:var(--muted);margin-top:6px}.week{font-size:10px;color:#b6c4db;background:var(--panel);border:1px solid var(--border);padding:10px 13px;border-radius:9px}
+.page{display:none}.page.active{display:block;animation:fade .2s ease}@keyframes fade{from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:none}}
+.grid{display:grid;gap:15px}.summary{grid-template-columns:1fr 1fr 1.5fr;margin-bottom:15px}.card{min-width:0;background:linear-gradient(145deg,#18233a,#131c2f);border:1px solid var(--border);border-radius:14px;padding:18px;box-shadow:0 8px 25px #0002}
+.label{font-size:12px;color:#c5d0e3;font-weight:600}.metric{font-size:32px;font-weight:800;margin-top:12px}.metric small{font-size:11px;color:var(--muted);font-weight:500}.green{color:var(--green)}.blue{color:#8bb0ff}.muted{color:var(--muted)}
+.trend{background:linear-gradient(115deg,#202c42,#282b43)}.trend strong{display:block;color:var(--gold);font-size:18px;margin-top:15px}.trend p{font-size:11px;color:#b4c0d6;margin-top:8px;line-height:1.7}
+.analysis-grid{grid-template-columns:1.8fr 1fr;margin-bottom:15px}.card-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:17px}.card-title h3{font-size:14px}.card-title span{font-size:10px;color:var(--muted)}.chart{height:250px;position:relative}
+.prob-list{display:grid;gap:14px;margin-top:10px}.prob-row{display:grid;grid-template-columns:9px 1fr auto;gap:9px;align-items:center;font-size:11px}.dot{width:9px;height:9px;border-radius:50%}.bar{height:5px;background:#293650;border-radius:8px;margin-top:6px;overflow:hidden}.bar span{height:100%;display:block;border-radius:8px}.note{margin-top:17px;padding:11px;background:#24365b;border:1px solid #344b79;border-radius:9px;color:#b8c9ec;font-size:10px;line-height:1.7}
+.bottom{grid-template-columns:1fr 1.1fr 1fr}.data-table{width:100%;border-collapse:collapse;font-size:11px}.data-table td{padding:10px 3px;border-bottom:1px solid var(--border)}.data-table td:first-child{color:var(--muted)}.data-table td:last-child{text-align:right;font-weight:600}
+.recommend{text-align:center;background:linear-gradient(140deg,#173c3b,#182d37);border-color:#27645b}.recommend h3{font-size:12px;color:#a8d6c7}.recommend strong{display:block;color:var(--gold);font-size:23px;margin:17px 0 9px}.recommend p{font-size:10px;color:#aabfc1;line-height:1.8}
+.form-card{margin-bottom:15px}.section-intro{font-size:11px;color:var(--muted);line-height:1.8;margin:-5px 0 17px}
+.field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.field{display:grid;gap:7px}.field label{font-size:11px;color:#b9c6dc;font-weight:600}.field input,.field select{width:100%;min-width:0;background:#0f192b;color:var(--text);border:1px solid #35435e;padding:11px 12px;border-radius:8px;outline:none}.field input:focus,.field select:focus{border-color:var(--blue);box-shadow:0 0 0 3px #6595ff20}.field small{font-size:9px;color:var(--muted)}
+.checkbox-row{display:flex;align-items:center;gap:10px;background:#101a2d;border:1px solid var(--border);border-radius:9px;padding:12px;margin-top:15px;font-size:11px;color:#c5d0e3}.checkbox-row input{accent-color:var(--green);width:16px;height:16px}
+.price-entry{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.day-group{border:1px solid var(--border);background:#111b2e;border-radius:10px;padding:12px}.day-title{font-size:12px;font-weight:700;margin-bottom:10px;color:#dce6f7}.periods{display:grid;grid-template-columns:1fr 1fr;gap:9px}.periods .field{gap:5px}.periods label{font-size:10px;color:var(--muted)}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:17px}.primary{background:linear-gradient(110deg,#3976e8,#655ee9);color:#fff;border:0;border-radius:8px;padding:11px 17px;font-size:11px;font-weight:700}.secondary{background:#202d45;border:1px solid #35435e;color:#c5d0e3;border-radius:8px;padding:10px 14px;font-size:10px}.danger{color:var(--red)}
+.notice{border-left:3px solid var(--gold);padding:10px 13px;background:#f5c76b12;color:#c9b88f;border-radius:4px;font-size:10px;line-height:1.8;margin-top:15px}
+.table-wrap{overflow-x:auto}.table-wrap table{width:100%;border-collapse:collapse;font-size:11px;min-width:440px}.table-wrap th,.table-wrap td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--border)}.table-wrap th{color:var(--muted);font-weight:500}.empty{text-align:center;color:var(--muted);font-size:11px;padding:25px 10px}
+.pattern-options{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.pattern-options label{display:flex;align-items:center;gap:6px;background:#101a2d;border:1px solid var(--border);border-radius:8px;padding:10px;font-size:10px;color:#c5d0e3}.pattern-options input{accent-color:var(--green)}
+
+.candidate-list{display:grid;gap:10px}.candidate-row{display:grid;grid-template-columns:9px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px;background:#101a2d;border:1px solid var(--border);border-radius:9px;font-size:11px}.candidate-dot{width:9px;height:9px;border-radius:50%}.candidate-main{display:grid;gap:4px}.candidate-main b{font-size:11px;color:var(--text)}.candidate-main small{font-size:9px;color:var(--muted)}.candidate-row strong{font-size:10px;color:var(--green)}
+.probability-track{height:5px;background:#293650;border-radius:8px;overflow:hidden;margin-top:5px}
+.probability-track span{height:100%;display:block;border-radius:8px}
+.probability-value{font-size:11px;font-weight:800;color:var(--gold);white-space:nowrap}
+.candidate-main small.subnote{color:#9eacc4}
+.pattern-range-card{border:1px solid var(--border);background:#101a2d;border-radius:10px;padding:12px;margin-bottom:12px}.pattern-range-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;font-weight:700}.pattern-range-heading span{display:flex;align-items:center;gap:8px}.pattern-range-heading i{width:9px;height:9px;border-radius:50%;display:inline-block}.pattern-range-heading strong{color:var(--gold)}
+.sell-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}.sell-stat{background:#101a2d;border:1px solid var(--border);border-radius:9px;padding:12px;min-width:0}.sell-stat small{display:block;color:var(--muted);font-size:9px}.sell-stat strong{display:block;color:var(--gold);font-size:17px;margin-top:7px;overflow-wrap:anywhere}.sell-advice{padding:13px;background:#173b37;border:1px solid #27645b;border-radius:9px;color:#c0e3d8;font-size:11px;line-height:1.8;margin-bottom:13px}.sell-advice.wait{background:#24365b;border-color:#344b79;color:#c3d3f1}.sell-table{width:100%;border-collapse:collapse;font-size:11px;min-width:520px}.sell-table th,.sell-table td{padding:10px 8px;border-bottom:1px solid var(--border);text-align:left}.sell-table th{color:var(--muted);font-weight:500}.sell-table tr.best td{color:var(--gold)}.sell-footnote{font-size:9px;color:var(--muted);line-height:1.8;margin-top:12px}
+.risk-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
+.risk-stat{background:#101a2d;border:1px solid var(--border);border-radius:9px;padding:13px;min-width:0}
+.risk-stat small{display:block;color:var(--muted);font-size:9px;line-height:1.6}
+.risk-stat strong{display:block;color:var(--gold);font-size:19px;margin-top:7px;overflow-wrap:anywhere}
+.risk-meter{height:7px;background:#293650;border-radius:8px;overflow:hidden;margin-top:8px}
+.risk-meter span{display:block;height:100%;background:var(--red);border-radius:8px}
+.risk-note{padding:12px;background:#24365b;border:1px solid #344b79;border-radius:9px;color:#c3d3f1;font-size:10px;line-height:1.8;margin-top:12px}
+@media(max-width:900px){.risk-grid{grid-template-columns:1fr 1fr}}
+
+@media(max-width:700px){.sell-summary{grid-template-columns:1fr 1fr}.sell-summary .sell-stat:last-child{grid-column:1/-1}}
+
+
+.eval-list{display:grid;gap:10px;margin-top:12px}
+.eval-item{border:1px solid var(--border);border-radius:10px;padding:13px;background:rgba(255,255,255,.015)}
+.eval-item h4{font-size:12px;margin:0 0 7px}
+.eval-item p{font-size:10px;color:var(--muted);line-height:1.7;margin:4px 0}
+.eval-fields{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;margin-top:10px}
+.eval-fields .field{min-width:0}
+.eval-fields input,.eval-fields select{width:100%;min-width:0;background:var(--panel2);border:1px solid var(--border);border-radius:7px;padding:9px;color:var(--text);font:inherit}
+.eval-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.eval-metric{background:var(--panel2);border:1px solid var(--border);border-radius:9px;padding:12px}
+.eval-metric small{display:block;color:var(--muted);font-size:9px;line-height:1.5}
+.eval-metric strong{display:block;font-size:19px;margin-top:5px}
+.eval-result{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--border);padding-top:9px;margin-top:9px;font-size:10px}
+.eval-result b{color:var(--green)}
+@media(max-width:700px){.eval-fields{grid-template-columns:1fr 1fr}.eval-fields button{grid-column:1/-1}.eval-metrics{grid-template-columns:1fr 1fr}}
+
+@media(max-width:1050px){.main{padding:23px 18px}.summary{grid-template-columns:1fr 1fr}.trend{grid-column:1/-1}.analysis-grid{grid-template-columns:1fr}.bottom{grid-template-columns:1fr 1fr}.bottom .history{grid-column:1/-1}}
+@media(max-width:700px){.sidebar{display:none}.main{margin:0;padding:15px 12px 90px}.mobile-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;font-size:13px;font-weight:800}.mobile-head b{color:var(--green)}.topbar h2{font-size:17px}.topbar p{font-size:10px}.week{font-size:9px;padding:8px}.summary{gap:9px}.card{padding:14px;border-radius:11px}.metric{font-size:26px}.label{font-size:10px}.trend strong{font-size:16px}.analysis-grid{gap:9px}.chart{height:215px}.bottom{grid-template-columns:1fr;gap:9px}.bottom .history{grid-column:auto}.field-grid{grid-template-columns:1fr}.price-entry{grid-template-columns:1fr 1fr;gap:7px}.day-group{padding:9px}.periods{gap:6px}.periods .field input{padding:9px 6px;font-size:12px}.pattern-options{grid-template-columns:1fr 1fr}.mobile-nav{display:flex;position:fixed;inset:auto 0 0;background:#111a2df2;border-top:1px solid var(--border);z-index:20;justify-content:space-around;padding:8px 3px calc(8px + env(safe-area-inset-bottom));backdrop-filter:blur(15px)}.mobile-nav button{border:0;background:none;color:var(--muted);display:grid;justify-items:center;gap:3px;font-size:9px;min-width:45px}.mobile-nav button i{font-size:18px}.mobile-nav button.active{color:var(--green)}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand"><div class="brand-mark"><i class="ph ph-brain" aria-hidden="true"></i></div><h1>TURNIP<br>FORECAST</h1><p>UNOFFICIAL TURNIP ANALYTICS</p></div>
+  <nav class="nav">
+    <button class="active" data-page="dashboard"><i class="ph ph-bank" aria-hidden="true"></i>ダッシュボード</button>
+    <button data-page="input"><i class="ph ph-pencil" aria-hidden="true"></i>カブ価入力</button>
+    <button data-page="analysis"><i class="ph ph-graph" aria-hidden="true"></i>予測分析</button>
+    <button data-page="stats"><i class="ph ph-calculator" aria-hidden="true"></i>統計・比較</button>
+    <button data-page="history"><i class="ph ph-clock-user" aria-hidden="true"></i>履歴</button>
+    <button data-page="settings"><i class="ph ph-gear" aria-hidden="true"></i>設定</button>
+  </nav>
+  <div class="side-foot"><span class="online">● SYSTEM ONLINE</span><br>TURNIP FORECAST v0.9.1<br>© 2026<br><span style="font-size:9px">Price model reference: Turnip Prophet</span></div>
+</aside>
+<main class="main">
+  <div class="mobile-head"><div><i class="ph ph-brain" aria-hidden="true"></i> TURNIP <b>FORECAST</b></div><span class="online">● ONLINE</span></div>
+
+  <section class="page active" id="dashboard">
+    <header class="topbar"><div><h2>ダッシュボード</h2><p>今週のカブ価・パターン確率・売却タイミングを確認できます。</p></div><div class="week">▦ 今週のデータ</div></header>
+    <div class="grid summary">
+      <div class="card"><div class="label"><i class="ph ph-coins" aria-hidden="true"></i>購入価格</div><div class="metric blue" id="dashBuy">--- <small>ベル</small></div><div class="muted" style="font-size:9px;margin-top:6px">1カブあたり</div></div>
+      <div class="card"><div class="label"><i class="ph ph-money" aria-hidden="true"></i>最新のカブ価</div><div class="metric green" id="dashCurrent">--- <small>ベル</small></div><div class="muted" id="dashCurrentNote" style="font-size:9px;margin-top:6px">価格を入力してください</div></div>
+      <div class="card trend"><div class="label"><i class="ph ph-clipboard-text" aria-hidden="true"></i>今週の分析状況</div><strong id="dashTrend">入力データ待ち</strong><p id="dashTrendText">購入価格とカブ価を入力すると、予測分析の準備ができます。</p></div>
+    </div>
+    <div class="grid analysis-grid">
+      <div class="card"><div class="card-title"><h3><i class="ph ph-chart-line-up" aria-hidden="true"></i>週間カブ価記録</h3><span>単位：ベル</span></div><div class="chart"><canvas id="priceChart"></canvas></div></div>
+      <div class="card"><div class="card-title"><h3><i class="ph ph-chart-pie-slice" aria-hidden="true"></i>変動パターン候補</h3><span>v0.9.1</span></div><div class="candidate-list" id="dashPatternList"><div class="muted" style="font-size:11px">価格入力後に候補を照合します。</div></div><div class="note" id="dashPatternNote">入力価格を反映したパターン別の事後確率（推定）を表示します。価格未入力時は事前確率を表示します。</div></div>
+    </div>
+    <div class="grid bottom">
+      <div class="card"><div class="card-title"><h3><i class="ph ph-database" aria-hidden="true"></i>予測の詳細データ</h3></div><table class="data-table"><tr><td>最高値の予想範囲</td><td id="dashPeakRange">---</td></tr><tr><td>最高値の時間帯</td><td id="dashPeakTime">---</td></tr><tr><td>最高値の期待値</td><td id="dashPeakExpected">---</td></tr><tr><td>成立シナリオ数</td><td id="dashScenarioCount">---</td></tr></table><div class="note" id="dashForecastNote">購入価格とカブ価を入力すると予測を表示します。</div></div>
+      <div class="card recommend"><h3><i class="ph ph-hand-coins" aria-hidden="true"></i>売却タイミング</h3><strong id="dashSellTitle">分析データ待ち</strong><p id="dashSellText">購入価格とカブ価を入力すると、今売る場合と待つ場合を比較します。</p></div>
+      <div class="card history"><div class="card-title"><h3><i class="ph ph-clock-clockwise" aria-hidden="true"></i>データ入力状況</h3></div><div id="inputProgress" class="muted" style="font-size:11px;line-height:2">今週の入力：0 / 12枠<br>購入価格：未入力</div></div>
+    </div>
+  </section>
+
+  <section class="page" id="input">
+    <header class="topbar"><div><h2>カブ価入力</h2><p>今週の購入価格と、月曜日から土曜日までの価格を登録します。</p></div></header>
+    <div class="card form-card">
+      <div class="card-title"><h3>① 基本情報</h3><span>週ごとの予測条件</span></div>
+      <p class="section-intro">まず日曜日の購入価格と、前週のパターンが分かる場合は選択してください。</p>
+      <div class="field-grid">
+        <div class="field"><label for="buyPrice">日曜日の購入価格（ベル）</label><input id="buyPrice" type="number" min="90" max="110" placeholder="例：100"><small>通常は90〜110ベルの範囲です。</small></div>
+        <div class="field"><label for="previousPattern">前週の変動パターン</label><select id="previousPattern"><option value="">不明・記録なし</option><option value="0">波型</option><option value="1">大型跳ね</option><option value="2">減少型</option><option value="3">小型跳ね</option></select><small>分からない場合は「不明」のままで構いません。</small></div>
+      </div>
+      <label class="checkbox-row"><input type="checkbox" id="firstBuy"><span>自分の島で初めてカブを購入する週です</span></label>
+    </div>
+    <div class="card form-card">
+      <div class="card-title"><h3>② 今週のカブ価</h3><span>全12枠 / 未確認は空欄でOK</span></div>
+      <p class="section-intro">各時間帯の価格を入力してください。まだ確認していない枠は空欄のままにできます。</p>
+      <div class="price-entry" id="priceFields"></div>
+      <div class="actions"><button class="primary" id="saveWeek">今週のデータを保存</button><button class="secondary" id="clearForm">入力欄をクリア</button></div>
+      <div class="notice">価格は1カブあたりのベル数を入力してください。入力を飛ばした時間帯があっても、その後の価格を登録できます。分析時には未入力枠として扱います。</div>
+    </div>
+    <div class="card">
+      <div class="card-title"><h3>③ 保存済みデータ</h3><span id="savedCount">0 / 12枠</span></div>
+      <div id="savedSummary" class="empty">まだ今週のデータは保存されていません。</div>
+    </div>
+  </section>
+
+  <section class="page" id="analysis">
+    <header class="topbar"><div><h2>予測分析</h2><p>パターン別事後確率・価格範囲・売却タイミングを確認できます。</p></div></header>
+    <div class="card"><div class="card-title"><h3>♧ 予測エンジン</h3><span>v0.9.1 / 事後確率・売却タイミング・リスク分析</span></div><p class="section-intro" id="analysisStatus">購入価格と実測価格を入力すると、価格生成モデルに基づく確率を計算します。</p><div class="candidate-list" id="analysisPatterns"></div><div class="notice" id="analysisDetails">前週パターンの事前確率と、入力価格の尤度を組み合わせて事後確率を推定します。価格範囲は成立シナリオの範囲です。</div></div>
+    <div class="card" style="margin-top:14px"><div class="card-title"><h3>時間帯別の価格範囲</h3><span>単位：ベル</span></div><div id="forecastTable"><div class="empty">分析可能なデータがありません。</div></div></div>
+    <div class="card" style="margin-top:14px"><div class="card-title"><h3>♣ 売却タイミング分析</h3><span>将来枠の比較</span></div><div id="sellTimingPanel"><div class="empty">分析可能なデータがありません。</div></div></div>
+    <div class="card" style="margin-top:14px"><div class="card-title"><h3>パターン別の価格範囲</h3><span>各パターン内の成立シナリオ</span></div><div id="patternRangeTables"><div class="empty">分析可能なデータがありません。</div></div></div>
+  </section>
+
+  <section class="page" id="stats">
+    <header class="topbar"><div><h2>統計・比較</h2><p>成立シナリオから、売却を待つ場合のリスクを確認します。</p></div></header>
+    <div class="card">
+      <div class="card-title"><h3>◈ 待機リスク分析</h3><span>v0.9.1</span></div>
+      <p class="section-intro">現在の最新実測価格を基準に、各成立シナリオの将来価格を比較します。予測最高値と売却タイミングの計算方式は変更していません。</p>
+      <div id="riskPanel"><div class="empty">購入価格とカブ価を入力すると、待機リスクを分析します。</div></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <div class="card-title"><h3>予測結果の記録</h3><span>精度検証用</span></div>
+      <p class="section-intro">予測を確認した時点で記録します。あとから実際の最高値を登録すると、予測との誤差を自動計算できます。記録は今週の入力データとは別に保存されます。</p>
+      <div class="actions"><button class="primary" id="saveForecastSnapshot">現在の予測を記録</button><button class="secondary" id="exportEvaluationCsv">検証データをCSV出力</button></div>
+      <div class="notice" id="snapshotStatus">購入価格とカブ価を入力し、予測分析が成立すると記録できます。</div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <div class="card-title"><h3>実測結果の登録</h3><span>週の終了後に入力</span></div>
+      <p class="section-intro">記録した予測ごとに、実際に確認できた最高カブ価と、その曜日・時間帯を登録してください。予測との差は自動で計算します。</p>
+      <div id="evaluationPending"><div class="empty">まだ検証待ちの予測記録はありません。</div></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <div class="card-title"><h3>予測精度の集計</h3><span>実測登録済みデータ</span></div>
+      <div id="evaluationMetrics"><div class="empty">実測結果を登録すると、予測誤差を集計します。</div></div>
+      <div id="evaluationCompleted" style="margin-top:12px"></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <div class="card-title"><h3>検証データについて</h3></div>
+      <p class="section-intro">現時点では実機データによる精度検証は未完了です。今回のリスク指標は、現在のモデルで成立したシナリオの重みを使った参考値です。実測データの蓄積後に、予測誤差や判断結果を別途評価します。</p>
+    </div>
+  </section>
+
+  <section class="page" id="history">
+    <header class="topbar"><div><h2>履歴</h2><p>保存した週ごとのデータを確認・書き出しできます。</p></div></header>
+    <div class="card"><div class="card-title"><h3>保存履歴</h3><button class="secondary" id="exportCsv">CSV出力</button></div><div id="historyContent" class="empty">保存されたデータはありません。</div></div>
+  </section>
+
+  <section class="page" id="settings">
+    <header class="topbar"><div><h2>設定</h2><p>データの保存と管理</p></div></header>
+    <div class="card"><h3 style="font-size:14px;margin-bottom:12px">データ管理</h3><p class="section-intro">データはこのブラウザ内に保存されます。ブラウザのデータ消去や別端末への移行に備えて、定期的にCSVで保存してください。</p><div class="actions"><button class="secondary" id="settingsExport">CSVでバックアップ</button><button class="secondary danger" id="deleteWeek">今週のデータを削除</button></div></div>
+    <div class="card" style="margin-top:14px;border-color:rgba(239,91,91,.45)"><h3 style="font-size:14px;margin-bottom:8px;color:var(--danger,#ef5b5b)">完全リセット</h3><p class="section-intro">今週のデータ・週間履歴・予測精度の検証記録をすべて削除し、初期状態に戻します。この操作は取り消せません。必要なデータは先にCSVでバックアップしてください。</p><div class="actions"><button class="danger" id="resetAllData"><i class="ph ph-trash" aria-hidden="true"></i> すべてのデータを完全リセット</button></div></div>
+    <div class="card" style="margin-top:14px"><table class="data-table"><tr><td>アプリ名</td><td>TURNIP FORECAST</td></tr><tr><td>バージョン</td><td>0.9.1</td></tr><tr><td>保存方式</td><td>LocalStorage（v0.2互換）</td></tr><tr><td>予測機能</td><td>尤度加重・事後確率・売却タイミング参考分析・待機リスク分析</td></tr></table></div>
+  </section>
+</main>
+</div>
+<nav class="mobile-nav">
+  <button class="active" data-page="dashboard"><i class="ph ph-bank" aria-hidden="true"></i>ホーム</button><button data-page="input"><i class="ph ph-pencil" aria-hidden="true"></i>入力</button><button data-page="analysis"><i class="ph ph-graph" aria-hidden="true"></i>分析</button><button data-page="stats"><i class="ph ph-calculator" aria-hidden="true"></i>統計</button><button data-page="history"><i class="ph ph-clock-user" aria-hidden="true"></i>履歴</button><button data-page="settings"><i class="ph ph-gear" aria-hidden="true"></i>設定</button>
+</nav>
+<script>
+const DAYS=["月曜日","火曜日","水曜日","木曜日","金曜日","土曜日"];
+const SLOT_KEYS=DAYS.flatMap((_,i)=>[`${i}-AM`,`${i}-PM`]);
+const STORE="turnip_forecast_week_v2";
+const HISTORY="turnip_forecast_history_v2";
+const EVALUATION_STORE="turnip_forecast_evaluations_v1";
+const PATTERNS=[
+ {id:0,name:"波型",color:"#50d69a"},
+ {id:1,name:"大型跳ね",color:"#6595ff"},
+ {id:2,name:"減少型",color:"#a184e8"},
+ {id:3,name:"小型跳ね",color:"#e9ad61"}
+];
+const TRANSITION={0:[.20,.30,.15,.35],1:[.50,.05,.20,.25],2:[.25,.45,.05,.25],3:[.45,.25,.15,.15]};
+const STEADY=[4530/13082,3236/13082,1931/13082,3385/13082];
+let week={buyPrice:"",previousPattern:"",firstBuy:false,prices:{}};
+let history=[];
+let evaluations=[];
+try{
+ const savedWeek=JSON.parse(localStorage.getItem(STORE));
+ const savedHistory=JSON.parse(localStorage.getItem(HISTORY));
+ const savedEvaluations=JSON.parse(localStorage.getItem(EVALUATION_STORE));
+ if(savedWeek&&typeof savedWeek==="object")week={...week,...savedWeek,prices:savedWeek.prices||{}};
+ if(Array.isArray(savedHistory))history=savedHistory;
+ if(Array.isArray(savedEvaluations))evaluations=savedEvaluations;
+}catch(e){console.warn("保存データの読み込みに失敗しました",e);}
+
+const navButtons=document.querySelectorAll("[data-page]");
+navButtons.forEach(btn=>btn.addEventListener("click",()=>showPage(btn.dataset.page)));
+function showPage(id){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===id));navButtons.forEach(b=>b.classList.toggle("active",b.dataset.page===id));window.scrollTo({top:0,behavior:"smooth"});if(id==="history")renderHistory();if(id==="analysis")renderAnalysis();if(id==="stats"){renderRiskAnalysis();renderEvaluationPanel();}}
+function buildPriceFields(){
+ const host=document.getElementById("priceFields");
+ host.innerHTML=DAYS.map((day,i)=>`<div class="day-group"><div class="day-title">${day}</div><div class="periods"><div class="field"><label for="slot-${i}-AM">午前</label><input id="slot-${i}-AM" type="number" min="1" max="999999" inputmode="numeric" placeholder="---" data-slot="${i}-AM"></div><div class="field"><label for="slot-${i}-PM">午後</label><input id="slot-${i}-PM" type="number" min="1" max="999999" inputmode="numeric" placeholder="---" data-slot="${i}-PM"></div></div></div>`).join("");
+}
+function loadForm(){
+ document.getElementById("buyPrice").value=week.buyPrice??"";
+ document.getElementById("previousPattern").value=week.previousPattern??"";
+ document.getElementById("firstBuy").checked=!!week.firstBuy;
+ document.querySelectorAll("[data-slot]").forEach(input=>input.value=week.prices?.[input.dataset.slot]??"");
+}
+function readForm(){
+ const buy=document.getElementById("buyPrice").value.trim();const prices={};
+ for(const input of document.querySelectorAll("[data-slot]")){const value=input.value.trim();if(value!==""){const n=Number(value);if(!Number.isInteger(n)||n<1||n>999999){alert("カブ価は1以上の整数で入力してください。");input.focus();return null;}prices[input.dataset.slot]=n;}}
+ if(buy!==""&&(!Number.isInteger(Number(buy))||Number(buy)<90||Number(buy)>110)){alert("購入価格は90〜110ベルの整数で入力してください。");document.getElementById("buyPrice").focus();return null;}
+ return {buyPrice:buy===""?"":Number(buy),previousPattern:document.getElementById("previousPattern").value,firstBuy:document.getElementById("firstBuy").checked,prices};
+}
+function persist(){try{localStorage.setItem(STORE,JSON.stringify(week));localStorage.setItem(HISTORY,JSON.stringify(history));return true;}catch(e){alert("保存できませんでした。ブラウザの保存容量や設定を確認してください。");console.error(e);return false;}}
+document.getElementById("saveWeek").addEventListener("click",()=>{
+ const next=readForm();if(!next)return;week=next;
+ const existing=history.findIndex(x=>x.weekId==="current");const record={...week,weekId:"current",updatedAt:new Date().toISOString()};
+ if(existing>=0)history[existing]=record;else history.unshift(record);
+ if(persist()){renderAll();alert("今週のデータを保存しました。");}
+});
+document.getElementById("clearForm").addEventListener("click",()=>{if(!confirm("入力欄をすべてクリアしますか？（保存済みデータは変更されません）"))return;week={buyPrice:"",previousPattern:"",firstBuy:false,prices:{}};loadForm();renderAll();});
+function patternName(v){return ({"0":"波型","1":"大型跳ね","2":"減少型","3":"小型跳ね"})[v]||"不明";}
+function renderSaved(){
+ const count=Object.keys(week.prices||{}).length;document.getElementById("savedCount").textContent=`${count} / 12枠`;const summary=document.getElementById("savedSummary");
+ if(!week.buyPrice&&!count){summary.className="empty";summary.textContent="まだ今週のデータは保存されていません。";return;}
+ summary.className="table-wrap";const rows=SLOT_KEYS.map(key=>{const [dayIndex,period]=key.split("-");const value=week.prices?.[key];return `<tr><td>${DAYS[Number(dayIndex)]}</td><td>${period==="AM"?"午前":"午後"}</td><td>${value===undefined?"未入力":value+"ベル"}</td></tr>`;}).join("");
+ summary.innerHTML=`<p style="font-size:11px;color:var(--muted);margin-bottom:10px">購入価格：${week.buyPrice?week.buyPrice+"ベル":"未入力"}　/　前週パターン：${patternName(week.previousPattern)}</p><table><thead><tr><th>曜日</th><th>時間帯</th><th>カブ価</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function renderDashboard(){
+ document.getElementById("dashBuy").innerHTML=week.buyPrice?`${week.buyPrice} <small>ベル</small>`:'--- <small>ベル</small>';
+ const filled=SLOT_KEYS.filter(k=>week.prices?.[k]!==undefined);
+ if(filled.length){const latest=[...filled].sort((a,b)=>SLOT_KEYS.indexOf(b)-SLOT_KEYS.indexOf(a))[0];const [di,period]=latest.split("-");document.getElementById("dashCurrent").innerHTML=`${week.prices[latest]} <small>ベル</small>`;document.getElementById("dashCurrentNote").textContent=`${DAYS[Number(di)]} ${period==="AM"?"午前":"午後"}の登録価格`;}
+ else{document.getElementById("dashCurrent").innerHTML='--- <small>ベル</small>';document.getElementById("dashCurrentNote").textContent="価格を入力してください";}
+ document.getElementById("dashTrend").textContent=filled.length?"入力データを分析可能":"入力データ待ち";
+ document.getElementById("dashTrendText").textContent=`購入価格：${week.buyPrice?week.buyPrice+"ベル":"未入力"} / カブ価：${filled.length}枠入力済み。予測は成立する価格パターンの候補を照合します。`;
+ document.getElementById("inputProgress").innerHTML=`今週の入力：${filled.length} / 12枠<br>購入価格：${week.buyPrice?week.buyPrice+"ベル":"未入力"}<br>前週パターン：${patternName(week.previousPattern)}`;
+ updateChart();const result=analyzeTurnips(week);renderDashboardPattern();renderDashboardForecast(result);renderDashboardSell(result);
+}
+let chart;
+function updateChart(){
+ if(typeof Chart==="undefined")return;
+ const canvas=document.getElementById("priceChart");if(!canvas)return;
+ const labels=DAYS.flatMap(d=>[d+" AM",d+" PM"]);
+ const known=SLOT_KEYS.map(k=>week.prices?.[k]===undefined||week.prices?.[k]===""?null:Number(week.prices[k]));
+ const result=analyzeTurnips(week);
+ const canForecast=result.status==="ok";
+ const ranges=canForecast?result.allRanges:null;
+ // Plot the midpoint of the candidate interval as a visual guide only; retain the interval for the tooltip/table.
+ const predicted=known.map((v,i)=>v!==null?v:(canForecast?Math.round((ranges[i].min+ranges[i].max)/2):null));
+ const datasets=[
+  {label:"実測値",data:known,borderColor:"#50d69a",backgroundColor:"#50d69a18",borderWidth:2.5,pointRadius:4,pointBackgroundColor:"#50d69a",spanGaps:false,tension:0,fill:false},
+  {label:"予測値（範囲の中間）",data:predicted,borderColor:"#6595ff",backgroundColor:"transparent",borderWidth:2.5,pointRadius:ctx=>canForecast&&known[ctx.dataIndex]===null?3:0,pointBackgroundColor:"#6595ff",pointBorderColor:"#6595ff",spanGaps:false,tension:0,fill:false,
+   segment:{borderColor:ctx=>canForecast&&(known[ctx.p0DataIndex]===null||known[ctx.p1DataIndex]===null)?"#6595ff":"transparent",borderDash:ctx=>canForecast&&(known[ctx.p0DataIndex]===null||known[ctx.p1DataIndex]===null)?[6,5]:[]}}
+ ];
+ if(chart){chart.data.labels=labels;chart.data.datasets=datasets;chart.options.plugins.tooltip.callbacks={label:ctx=>{
+   const i=ctx.dataIndex;
+   if(ctx.datasetIndex===1&&canForecast&&known[i]===null){const r=ranges[i];return `予測値（目安）：${predicted[i]}ベル / 範囲：${r.min}〜${r.max}ベル`;}
+   return `${ctx.dataset.label}：${ctx.parsed.y}ベル`;
+ }};chart.update();return;}
+ chart=new Chart(canvas,{type:"line",data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{display:true,labels:{color:"#c5d0e3",boxWidth:18,font:{size:10}}},tooltip:{backgroundColor:"#202c43",titleColor:"#e7edfa",bodyColor:"#c5d0e3",callbacks:{label:ctx=>{
+   const i=ctx.dataIndex;
+   if(ctx.datasetIndex===1&&canForecast&&known[i]===null){const r=ranges[i];return `予測値（目安）：${predicted[i]}ベル / 範囲：${r.min}〜${r.max}ベル`;}
+   return `${ctx.dataset.label}：${ctx.parsed.y}ベル`;
+ }}}},scales:{x:{grid:{color:"#293650"},ticks:{color:"#aab7cf",font:{size:9},maxRotation:45,minRotation:35}},y:{beginAtZero:false,grid:{color:"#293650"},ticks:{color:"#aab7cf",font:{size:10}}}}}});
+}
+
+// v0.9.1 probability engine (v0.7.0 calculation preserved)
+// Rate-density approach adapted to the 12 sell-price slots, following the public
+// reverse-engineered AC:NH turnip model. Pattern probabilities use likelihood
+// weights from observed prices; raw candidate counts are never treated as odds.
+const RATE_SCALE=10000;
+function sumFloat(values){let sum=0,c=0;for(const x of values){const t=sum+x;if(Math.abs(sum)>=Math.abs(x))c+=(sum-t)+x;else c+=(x-t)+sum;sum=t;}return sum+c;}
+function prefixFloat(values){const out=[[0,0]];let sum=0,c=0;for(const x of values){const t=sum+x;if(Math.abs(sum)>=Math.abs(x))c+=(sum-t)+x;else c+=(x-t)+sum;sum=t;out.push([sum,c]);}return out;}
+function intersectRange(a,b){if(a[0]>b[1]||a[1]<b[0])return null;return [Math.max(a[0],b[0]),Math.min(a[1],b[1])];}
+function intersectLength(a,b){const x=intersectRange(a,b);return x?Math.max(0,x[1]-x[0]):0;}
+class RatePDF{
+ constructor(a,b){this.start=Math.floor(a);this.end=Math.ceil(b);this.prob=Array(this.end-this.start);const width=b-a;for(let i=0;i<this.prob.length;i++)this.prob[i]=intersectLength([this.start+i,this.start+i+1],[a,b])/width;}
+ min(){return this.start;} max(){return this.end;}
+ normalize(){const total=sumFloat(this.prob);if(!(total>0)){this.start=this.end=0;this.prob=[];return 0;}for(let i=0;i<this.prob.length;i++)this.prob[i]/=total;return total;}
+ limit(range){let [a,b]=range;a=Math.max(a,this.min());b=Math.min(b,this.max());if(a>=b){this.start=this.end=0;this.prob=[];return 0;}const first=Math.floor(a),last=Math.ceil(b),offset=first-this.start;for(let i=first-this.start;i<last-this.start;i++)this.prob[i]*=intersectLength([this.start+i,this.start+i+1],[a,b]);this.prob=this.prob.slice(offset,last-this.start);this.start=first;this.end=last;return this.normalize();}
+ decay(decMin,decMax){const prefix=prefixFloat(this.prob),maxX=this.prob.length,maxY=Math.round(decMax-decMin),next=Array(maxX+maxY);for(let i=0;i<next.length;i++){const left=Math.max(0,i-maxY),right=Math.min(maxX-1,i);const nums=[prefix[right+1][0],prefix[right+1][1],-prefix[left][0],-prefix[left][1]];if(left===i-maxY)nums.push(-this.prob[left]/2);if(right===i)nums.push(-this.prob[right]/2);next[i]=sumFloat(nums)/maxY;}this.prob=next;this.start-=Math.round(decMax);this.end-=Math.round(decMin);}
+}
+function calculateSellTiming(possibilities, knownPrices){
+ const observed=knownPrices.slice(2);
+ const enteredIndexes=observed.map((v,i)=>Number.isFinite(v)?i:-1).filter(i=>i>=0);
+ if(!enteredIndexes.length)return {status:"need-current"};
+ const latestIndex=Math.max(...enteredIndexes);
+ const currentPrice=observed[latestIndex];
+ const futureIndexes=Array.from({length:12-latestIndex-1},(_,i)=>latestIndex+1+i);
+ if(!futureIndexes.length)return {status:"no-future",latestIndex,currentPrice};
+ const weightedMeans=Array(12).fill(0);
+ const peakWeights=Array(12).fill(0);
+ let expectedFuturePeak=0;
+ for(const item of possibilities){
+  const weight=item.probability;
+  const mids=futureIndexes.map(i=>(item.prices[i+2].min+item.prices[i+2].max)/2);
+  const peak=Math.max(...mids);
+  expectedFuturePeak+=weight*peak;
+  const winners=[];
+  mids.forEach((v,j)=>{if(Math.abs(v-peak)<1e-8)winners.push(futureIndexes[j]);});
+  const share=weight/Math.max(1,winners.length);
+  winners.forEach(i=>peakWeights[i]+=share);
+  futureIndexes.forEach((i,j)=>weightedMeans[i]+=weight*mids[j]);
+ }
+ const bestIndex=futureIndexes.reduce((best,i)=>peakWeights[i]>peakWeights[best]?i:best,futureIndexes[0]);
+ const expectedGain=expectedFuturePeak-currentPrice;
+ return {status:"ok",latestIndex,currentPrice,futureIndexes,expectedFuturePeak,expectedGain,bestIndex,peakWeights,weightedMeans,peakShare:peakWeights[bestIndex]};
+}
+class TurnipProbabilityEngine{
+ constructor(prices,firstBuy,previousPattern){this.prices=prices;this.firstBuy=firstBuy;this.previousPattern=previousPattern;this.fudge=0;}
+ intceil(v){return Math.trunc(v+0.99999);}
+ price(rate,base){return this.intceil(rate*base/RATE_SCALE);}
+ rateRange(price,base){return [RATE_SCALE*(price-0.99999)/base,RATE_SCALE*(price+0.00001)/base];}
+ *multiply(generator,weight){for(const item of generator)yield {...item,probability:item.probability*weight};}
+ individual(given,out,start,length,lo,hi){lo*=RATE_SCALE;hi*=RATE_SCALE;const base=given[0],allowed=[lo,hi];let prob=1;for(let i=start;i<start+length;i++){let min=this.price(lo,base),max=this.price(hi,base);if(Number.isFinite(given[i])){if(given[i]<min-this.fudge||given[i]>max+this.fudge)return 0;const rr=this.rateRange(Math.min(max,Math.max(min,given[i])),base);prob*=intersectLength(allowed,rr)/(allowed[1]-allowed[0]);min=max=given[i];}out.push({min,max});}return prob;}
+ decreasing(given,out,start,length,startLo,startHi,decLo,decHi){startLo*=RATE_SCALE;startHi*=RATE_SCALE;decLo*=RATE_SCALE;decHi*=RATE_SCALE;const base=given[0],pdf=new RatePDF(startLo,startHi);let prob=1;for(let i=start;i<start+length;i++){let min=this.price(pdf.min(),base),max=this.price(pdf.max(),base);if(Number.isFinite(given[i])){if(given[i]<min-this.fudge||given[i]>max+this.fudge)return 0;const rr=this.rateRange(Math.min(max,Math.max(min,given[i])),base);const likelihood=pdf.limit(rr);prob*=likelihood;if(prob===0)return 0;min=max=given[i];}out.push({min,max});pdf.decay(decLo,decHi);}return prob;}
+ peak(given,out,start,lo,hi){lo*=RATE_SCALE;hi*=RATE_SCALE;const base=given[0];let prob=1,rateRange=[lo,hi];const middle=given[start+1];if(Number.isFinite(middle)){const min=this.price(lo,base),max=this.price(hi,base);if(middle<min-this.fudge||middle>max+this.fudge)return 0;const rr=this.rateRange(Math.min(max,Math.max(min,middle)),base);prob*=intersectLength(rateRange,rr)/(hi-lo);if(prob===0)return 0;rateRange=intersectRange(rateRange,rr);}
+  for(const observed of [given[start],given[start+2]]){if(!Number.isFinite(observed))continue;const min=this.price(lo,base)-1,max=this.price(rateRange[1],base)-1;if(observed<min-this.fudge||observed>max+this.fudge)return 0;const rr=this.rateRange(Math.min(max,Math.max(min,observed))+1,base);const [A,B]=rateRange,C=lo,Z1=A-C,Z2=B-C;if(!(Z2>Z1))return 0;const F=(t,z)=>t<=0?0:(z<t?z:t-t*(Math.log(t)-Math.log(z)));const PY=t=>(F(t-C,Z2)-F(t-C,Z1))/(Z2-Z1);prob*=PY(rr[1])-PY(rr[0]);if(prob<=0)return 0;}
+  let min=this.price(lo,base)-1,max=this.price(hi,base)-1;if(Number.isFinite(given[start]))min=max=given[start];out.push({min,max});min=out[start].min;max=this.price(hi,base);if(Number.isFinite(middle))min=max=middle;out.push({min,max});min=this.price(lo,base)-1;max=out[start+1].max-1;if(Number.isFinite(given[start+2]))min=max=given[start+2];out.push({min,max});return prob;}
+ *pattern0(g){for(let d1=2;d1<4;d1++)for(let h1=0;h1<7;h1++)for(let h3=0;h3<(7-h1);h3++){const h2=7-h1-h3,d2=5-d1;const out=[{min:g[0],max:g[0]},{min:g[1],max:g[1]}];let p=this.individual(g,out,2,h1,.9,1.4);if(!p)continue;p*=this.decreasing(g,out,2+h1,d1,.6,.8,.04,.10);if(!p)continue;p*=this.individual(g,out,2+h1+d1,h2,.9,1.4);if(!p)continue;p*=this.decreasing(g,out,2+h1+d1+h2,d2,.6,.8,.04,.10);if(!p)continue;p*=this.individual(g,out,2+h1+d1+h2+d2,14-(2+h1+d1+h2+d2),.9,1.4);if(p)yield {pattern:0,prices:out,probability:p/(2*7*(7-h1))};}}
+ *pattern1(g){for(let peakStart=3;peakStart<10;peakStart++){const out=[{min:g[0],max:g[0]},{min:g[1],max:g[1]}];let p=this.decreasing(g,out,2,peakStart-2,.85,.90,.03,.05);if(!p)continue;const lows=[.9,1.4,2.0,1.4,.9,.4,.4,.4,.4,.4,.4],highs=[1.4,2.0,6.0,2.0,1.4,.9,.9,.9,.9,.9,.9];for(let i=peakStart;i<14;i++){p*=this.individual(g,out,i,1,lows[i-peakStart],highs[i-peakStart]);if(!p)break;}if(p)yield {pattern:1,prices:out,probability:p/7};}}
+ *pattern2(g){const out=[{min:g[0],max:g[0]},{min:g[1],max:g[1]}];const p=this.decreasing(g,out,2,12,.85,.90,.03,.05);if(p)yield {pattern:2,prices:out,probability:p};}
+ *pattern3(g){for(let peakStart=2;peakStart<10;peakStart++){const out=[{min:g[0],max:g[0]},{min:g[1],max:g[1]}];let p=this.decreasing(g,out,2,peakStart-2,.4,.9,.03,.05);if(!p)continue;p*=this.individual(g,out,peakStart,2,.9,1.4);if(!p)continue;p*=this.peak(g,out,peakStart+2,1.4,2.0);if(!p)continue;if(peakStart+5<14){p*=this.decreasing(g,out,peakStart+5,14-(peakStart+5),.4,.9,.03,.05);if(!p)continue;}yield {pattern:3,prices:out,probability:p/8};}}
+ priors(){if(this.firstBuy)return [0,0,0,1];if(this.previousPattern===""||this.previousPattern===null||this.previousPattern===undefined)return STEADY;return TRANSITION[Number(this.previousPattern)]||STEADY;}
+ run(){const bases=this.firstBuy?Array.from({length:21},(_,i)=>90+i):[Number(this.prices[0])];const priors=this.priors();let possibilities=[];for(let fudge=0;fudge<=5;fudge++){this.fudge=fudge;possibilities=[];for(const base of bases){const g=this.prices.slice();g[0]=g[1]=base;const patterns=this.firstBuy?[this.pattern3.bind(this)]:[this.pattern0.bind(this),this.pattern1.bind(this),this.pattern2.bind(this),this.pattern3.bind(this)];for(let id=0;id<patterns.length;id++){const patternId=this.firstBuy?3:id;for(const item of patterns[id](g)){possibilities.push({...item,probability:item.probability*(this.firstBuy?1:priors[patternId])});}}}if(possibilities.length)break;}
+  const total=possibilities.reduce((a,x)=>a+x.probability,0);if(!(total>0))return {status:"no-match",priors,fudge:this.fudge};for(const x of possibilities)x.probability/=total;
+  const byPattern=PATTERNS.map(p=>{const group=possibilities.filter(x=>x.pattern===p.id);const probability=group.reduce((a,x)=>a+x.probability,0);if(!group.length)return {id:p.id,name:p.name,color:p.color,count:0,probability:0,ranges:null};return {id:p.id,name:p.name,color:p.color,count:group.length,probability,ranges:Array.from({length:12},(_,i)=>({min:Math.min(...group.map(x=>x.prices[i+2].min)),max:Math.max(...group.map(x=>x.prices[i+2].max))}))};});
+  const allRanges=Array.from({length:12},(_,i)=>({min:Math.min(...possibilities.map(x=>x.prices[i+2].min)),max:Math.max(...possibilities.map(x=>x.prices[i+2].max))}));
+  return {status:"ok",priors,possibilities:possibilities.length,possibilitiesList:possibilities,entered:this.prices.slice(2).filter(Number.isFinite).length,byPattern,allRanges,sellTiming:calculateSellTiming(possibilities,this.prices),fudge:this.fudge,firstBuy:this.firstBuy};}
+}
+function analyzeTurnips(data){
+ const enteredPrices=SLOT_KEYS.map(k=>data.prices?.[k]===undefined||data.prices[k]===""?NaN:Number(data.prices[k]));
+ const entered=enteredPrices.filter(Number.isFinite).length;
+ if(!data.firstBuy&&(!Number.isInteger(Number(data.buyPrice))||Number(data.buyPrice)<90||Number(data.buyPrice)>110))return {status:"need-buy",entered,priors: data.previousPattern===""?STEADY:TRANSITION[Number(data.previousPattern)]};
+ const buy= data.firstBuy ? (Number.isInteger(Number(data.buyPrice))&&Number(data.buyPrice)>=90&&Number(data.buyPrice)<=110?Number(data.buyPrice):NaN) : Number(data.buyPrice);
+ if(entered===0)return {status:"need-prices",entered,priors:data.firstBuy?[0,0,0,1]:(data.previousPattern===""?STEADY:TRANSITION[Number(data.previousPattern)]),firstBuy:!!data.firstBuy,previousPattern:data.previousPattern};
+ const prices=[buy,buy,...enteredPrices];
+ const result=new TurnipProbabilityEngine(prices,!!data.firstBuy,data.previousPattern).run();
+ return {...result,entered,firstBuy:!!data.firstBuy,previousPattern:data.previousPattern};
+}
+function formatRange(r){return r.min===r.max?`${r.min}ベル`:`${r.min}〜${r.max}ベル`;}
+function renderPatternList(result,hostId){
+ const host=document.getElementById(hostId);if(!host)return;
+ const priors=result?.priors||(result?.firstBuy?[0,0,0,1]:(result?.previousPattern===""||result?.previousPattern===undefined?STEADY:TRANSITION[Number(result.previousPattern)]));
+ if(!priors){host.innerHTML='<div class="muted" style="font-size:11px">前週パターンを確認できません。</div>';return;}
+ const posterior=result?.status==="ok";
+ host.innerHTML=PATTERNS.map(p=>{
+  const found=posterior?result.byPattern.find(x=>x.id===p.id):null;
+  const pct=posterior?(found?.probability||0)*100:priors[p.id]*100;
+  const note=posterior?(found?.count?`有効シナリオ ${found.count.toLocaleString("ja-JP")}件`:"今回の入力と一致する候補なし"):"価格入力反映前の事前確率";
+  return `<div class="candidate-row"><span class="candidate-dot" style="background:${p.color}"></span><div class="candidate-main"><b>${p.name}</b><small class="subnote">${note}</small><div class="probability-track"><span style="width:${pct}%;background:${p.color}"></span></div></div><strong class="probability-value">${pct.toFixed(1)}%</strong></div>`;
+ }).join("");
+}
+function renderDashboardForecast(result){
+ const range=document.getElementById("dashPeakRange");
+ const time=document.getElementById("dashPeakTime");
+ const expected=document.getElementById("dashPeakExpected");
+ const count=document.getElementById("dashScenarioCount");
+ const note=document.getElementById("dashForecastNote");
+ if(!range||!time||!expected||!count||!note)return;
+ if(result?.status!=="ok"||!Array.isArray(result.possibilitiesList)||!result.possibilitiesList.length){
+  range.textContent="---";time.textContent="---";expected.textContent="---";count.textContent="---";
+  note.textContent=result?.status==="no-match"?"入力価格と一致するシナリオがありません。入力内容を確認してください。":"購入価格とカブ価を入力すると予測を表示します。";
+  return;
+ }
+ // 予測最高値は全12枠の各シナリオ内最高値を使って集計する。
+ // 売却タイミング側の将来枠・判定ロジックとは独立した表示用集計。
+ let weightedPeak=0,peakMin=Infinity,peakMax=-Infinity;
+ const slotWeights=Array(12).fill(0);
+ for(const item of result.possibilitiesList){
+  if(!Array.isArray(item.prices)||item.prices.length<14)continue;
+  const mids=item.prices.slice(2,14).map(r=>(r.min+r.max)/2);
+  const scenarioPeak=Math.max(...mids);
+  const peakSlots=[];
+  mids.forEach((v,i)=>{if(Math.abs(v-scenarioPeak)<1e-9)peakSlots.push(i);});
+  const w=Number(item.probability)||0;
+  weightedPeak+=w*scenarioPeak;
+  peakMin=Math.min(peakMin,scenarioPeak);
+  peakMax=Math.max(peakMax,scenarioPeak);
+  if(peakSlots.length)for(const i of peakSlots)slotWeights[i]+=w/peakSlots.length;
+ }
+ const bestSlot=slotWeights.indexOf(Math.max(...slotWeights));
+ const peakLabel=`${DAYS[Math.floor(bestSlot/2)]} ${bestSlot%2===0?"午前":"午後"}`;
+ range.textContent=`${Math.round(peakMin)}〜${Math.round(peakMax)}ベル`;
+ time.textContent=peakLabel;
+ expected.textContent=`${weightedPeak.toFixed(1)}ベル`;
+ count.textContent=result.possibilitiesList.length.toLocaleString("ja-JP")+"件";
+ note.textContent="各シナリオ内の最高値を確率重みで集計した参考予測です。時間帯は最高値候補の重みが最も大きい枠を表示しています。売却タイミングの計算とは独立しています。";
+}
+function renderDashboardPattern(){const result=analyzeTurnips(week);renderPatternList(result,"dashPatternList");const status=document.getElementById("dashPatternNote");if(status)status.textContent=result.status==="ok"?`入力価格を反映した事後確率です。価格生成モデルに基づく推定値で、候補数の割合ではありません。`:`表示中は前週パターンに基づく事前確率です。価格入力後に更新します。`; }
+function renderSellTiming(result,hostId){
+ const host=document.getElementById(hostId);if(!host)return;
+ const timing=result?.sellTiming;
+ if(result?.status!=="ok"||!timing){const message=result?.status==="no-match"?"入力価格と一致するシナリオがないため、売却タイミングを算出できません。曜日・午前午後・価格を確認してください。":"購入価格とカブ価を入力すると、売却タイミングを分析します。";host.innerHTML=`<div class="empty">${message}</div>`;return;}
+ const latestLabel=`${DAYS[Math.floor(timing.latestIndex/2)]} ${timing.latestIndex%2===0?"午前":"午後"}`;
+ if(timing.status==="no-future"){
+  host.innerHTML=`<div class="sell-advice">最新の入力は${latestLabel}です。これ以降の売却候補枠が残っていないため、今週の将来予測による待機判断はできません。</div>`;return;
+ }
+ const bestLabel=`${DAYS[Math.floor(timing.bestIndex/2)]} ${timing.bestIndex%2===0?"午前":"午後"}`;
+ const shouldWait=timing.expectedGain>0.5;
+ const advice=shouldWait?`現在の最新価格 ${timing.currentPrice}ベルに対し、将来枠の最高価格の中点参考値は約${Math.round(timing.expectedFuturePeak)}ベルです。モデル上は待つ選択に参考価値があります。ただし価格が上がる保証はありません。`:`現在の最新価格 ${timing.currentPrice}ベルに対し、将来枠の最高価格の中点参考値は約${Math.round(timing.expectedFuturePeak)}ベルです。モデル上は、現在の価格で売却する判断が候補になります。`;
+ const rows=timing.futureIndexes.map(i=>{
+  const r=result.allRanges[i];const mean=Math.round(timing.weightedMeans[i]*10)/10;const share=timing.peakWeights[i]*100;
+  return `<tr class="${i===timing.bestIndex?"best":""}"><td>${DAYS[Math.floor(i/2)]} ${i%2===0?"午前":"午後"}</td><td>${formatRange(r)}</td><td>${mean.toFixed(1)}ベル</td><td>${share.toFixed(1)}%</td></tr>`;
+ }).join("");
+ host.innerHTML=`<div class="sell-advice ${shouldWait?"wait":""}"><b>${shouldWait?"待つ選択が参考候補":"現在価格での売却も有力な候補"}</b><br>${advice}</div><div class="sell-summary"><div class="sell-stat"><small>現在の最新実測価格</small><strong>${timing.currentPrice}ベル</strong></div><div class="sell-stat"><small>将来最高値の中点参考値</small><strong>${Math.round(timing.expectedFuturePeak)}ベル</strong></div><div class="sell-stat"><small>ピーク候補の最上位</small><strong>${bestLabel}</strong></div></div><div class="table-wrap"><table class="sell-table"><thead><tr><th>売却候補</th><th>成立シナリオ範囲</th><th>中点参考値</th><th>ピーク候補重み比</th></tr></thead><tbody>${rows}</tbody></table></div><p class="sell-footnote">「ピーク候補重み比」は、各シナリオの価格範囲の中点を比較し、将来枠の最高値となったシナリオ重みを集計した参考値です。厳密な到達確率・信頼区間・利益保証ではありません。入力済みの最新時点より前の未入力枠は、過去の時間帯として売却候補から除外しています。</p>`;
+}
+function renderDashboardSell(result){
+ const title=document.getElementById("dashSellTitle");const text=document.getElementById("dashSellText");if(!title||!text)return;
+ const t=result?.sellTiming;
+ if(result?.status!=="ok"||!t){title.textContent="分析データ待ち";text.textContent="購入価格とカブ価を入力すると、今売る場合と待つ場合を比較します。";return;}
+ if(t.status==="no-future"){title.textContent="今週の最終枠";text.textContent="これ以降の売却候補がありません。";return;}
+ const label=`${DAYS[Math.floor(t.bestIndex/2)]}${t.bestIndex%2===0?"午前":"午後"}`;
+ title.textContent=t.expectedGain>0.5?`${label}が有力候補`:`現在価格での売却も候補`;
+ text.textContent=`最新価格 ${t.currentPrice}ベル / 将来最高値の中点参考値 約${Math.round(t.expectedFuturePeak)}ベル。価格上昇を保証するものではありません。`;
+}
+function slotLabel(index){
+ return `${DAYS[Math.floor(index/2)]} ${index%2===0?"午前":"午後"}`;
+}
+function makeForecastSnapshot(result){
+ if(result?.status!=="ok"||!Array.isArray(result.possibilitiesList)||!result.possibilitiesList.length)return null;
+ let weightedPeak=0,peakMin=Infinity,peakMax=-Infinity;
+ const slotWeights=Array(12).fill(0);
+ for(const item of result.possibilitiesList){
+  if(!Array.isArray(item.prices)||item.prices.length<14)continue;
+  const mids=item.prices.slice(2,14).map(r=>(r.min+r.max)/2);
+  const scenarioPeak=Math.max(...mids);
+  const peakSlots=[];
+  mids.forEach((v,i)=>{if(Math.abs(v-scenarioPeak)<1e-9)peakSlots.push(i);});
+  const w=Number(item.probability)||0;
+  weightedPeak+=w*scenarioPeak;
+  peakMin=Math.min(peakMin,scenarioPeak);
+  peakMax=Math.max(peakMax,scenarioPeak);
+  if(peakSlots.length)for(const i of peakSlots)slotWeights[i]+=w/peakSlots.length;
+ }
+ if(!Number.isFinite(peakMin)||!Number.isFinite(peakMax))return null;
+ const predictedPeakSlot=slotWeights.indexOf(Math.max(...slotWeights));
+ const timing=result.sellTiming;
+ return {
+  id:`${Date.now()}-${Math.random().toString(36).slice(2,8)}`,
+  capturedAt:new Date().toISOString(),
+  buyPrice:Number(week.buyPrice)||null,
+  previousPattern:week.previousPattern,
+  firstBuy:!!week.firstBuy,
+  observedPrices:{...(week.prices||{})},
+  peakRangeMin:Math.round(peakMin),
+  peakRangeMax:Math.round(peakMax),
+  peakExpected:Number(weightedPeak.toFixed(2)),
+  predictedPeakSlot,
+  scenarioCount:result.possibilitiesList.length,
+  sellTiming:timing?{
+   status:timing.status,
+   currentPrice:timing.currentPrice??null,
+   bestIndex:timing.bestIndex??null,
+   expectedFuturePeak:timing.expectedFuturePeak??null,
+   expectedGain:timing.expectedGain??null
+  }:null,
+  actualPeakPrice:null,
+  actualPeakSlot:null,
+  evaluatedAt:null
+ };
+}
+function saveForecastSnapshot(){
+ const result=analyzeTurnips(week);
+ const status=document.getElementById("snapshotStatus");
+ if(result.status!=="ok"){
+  status.textContent=result.status==="no-match"?"入力価格と一致するシナリオがありません。入力内容を確認してください。":"購入価格とカブ価を入力してから記録してください。";
+  return;
+ }
+ const snapshot=makeForecastSnapshot(result);
+ if(!snapshot){status.textContent="予測データを作成できませんでした。入力内容を確認してください。";return;}
+ evaluations.unshift(snapshot);
+ try{
+  localStorage.setItem(EVALUATION_STORE,JSON.stringify(evaluations));
+  status.textContent=`${new Date(snapshot.capturedAt).toLocaleString("ja-JP")} の予測を記録しました。実測結果は週の終了後に登録できます。`;
+  renderEvaluationPanel();
+ }catch(e){
+  evaluations.shift();
+  status.textContent="保存できませんでした。ブラウザの保存容量や設定を確認してください。";
+  console.error(e);
+ }
+}
+function renderEvaluationPanel(){
+ const pendingHost=document.getElementById("evaluationPending");
+ const metricsHost=document.getElementById("evaluationMetrics");
+ const completedHost=document.getElementById("evaluationCompleted");
+ if(!pendingHost||!metricsHost||!completedHost)return;
+ const pending=evaluations.filter(r=>r.evaluatedAt===null||r.evaluatedAt===undefined);
+ const completed=evaluations.filter(r=>r.evaluatedAt);
+ if(!pending.length){
+  pendingHost.innerHTML='<div class="empty">検証待ちの予測記録はありません。「現在の予測を記録」から始められます。</div>';
+ }else{
+  pendingHost.innerHTML=`<div class="eval-list">${pending.map(r=>`
+   <div class="eval-item">
+    <h4>予測記録：${new Date(r.capturedAt).toLocaleString("ja-JP")}</h4>
+    <p>購入価格：${r.buyPrice??"未入力"}ベル / 予測最高値：${r.peakRangeMin}〜${r.peakRangeMax}ベル / 期待値：${Number(r.peakExpected).toFixed(1)}ベル</p>
+    <p>予測ピーク時間帯：${slotLabel(r.predictedPeakSlot)} / 成立シナリオ：${Number(r.scenarioCount).toLocaleString("ja-JP")}件</p>
+    <div class="eval-fields">
+     <div class="field"><label>実際の最高カブ価</label><input type="number" min="1" max="999999" inputmode="numeric" placeholder="例：580" data-actual-price="${r.id}"></div>
+     <div class="field"><label>実際の最高値の時間帯</label><select data-actual-slot="${r.id}"><option value="">選択してください</option>${SLOT_KEYS.map((k,i)=>`<option value="${i}">${slotLabel(i)}</option>`).join("")}</select></div>
+     <button class="primary" data-complete-evaluation="${r.id}">実測結果を登録</button>
+    </div>
+   </div>`).join("")}</div>`;
+ }
+ if(!completed.length){
+  metricsHost.innerHTML='<div class="empty">実測結果を登録すると、予測誤差を集計します。</div>';
+  completedHost.innerHTML="";
+  return;
+ }
+ const priceErrors=completed.map(r=>Math.abs(Number(r.peakExpected)-Number(r.actualPeakPrice)));
+ const signedErrors=completed.map(r=>Number(r.peakExpected)-Number(r.actualPeakPrice));
+ const timeErrors=completed.map(r=>Math.abs(Number(r.predictedPeakSlot)-Number(r.actualPeakSlot)));
+ const rangeHits=completed.filter(r=>Number(r.actualPeakPrice)>=Number(r.peakRangeMin)&&Number(r.actualPeakPrice)<=Number(r.peakRangeMax)).length;
+ const avg=a=>a.reduce((s,v)=>s+v,0)/a.length;
+ metricsHost.innerHTML=`<div class="eval-metrics">
+  <div class="eval-metric"><small>検証済み件数</small><strong>${completed.length}</strong></div>
+  <div class="eval-metric"><small>最高値の平均絶対誤差</small><strong>${avg(priceErrors).toFixed(1)}<small>ベル</small></strong></div>
+  <div class="eval-metric"><small>平均時間帯誤差</small><strong>${avg(timeErrors).toFixed(1)}<small>枠</small></strong></div>
+  <div class="eval-metric"><small>予測範囲内に入った件数</small><strong>${rangeHits}/${completed.length}</strong></div>
+ </div>
+ <p class="eval-result"><span>平均予測偏差（予測期待値 − 実測最高値）</span><b>${avg(signedErrors)>0?"+":""}${avg(signedErrors).toFixed(1)}ベル</b></p>`;
+ completedHost.innerHTML=`<div class="eval-list">${completed.map(r=>{
+  const priceError=Number(r.peakExpected)-Number(r.actualPeakPrice);
+  const timeError=Number(r.predictedPeakSlot)-Number(r.actualPeakSlot);
+  const inRange=Number(r.actualPeakPrice)>=Number(r.peakRangeMin)&&Number(r.actualPeakPrice)<=Number(r.peakRangeMax);
+  return `<div class="eval-item">
+   <h4>検証済み：${new Date(r.capturedAt).toLocaleString("ja-JP")}</h4>
+   <p>予測期待値 ${Number(r.peakExpected).toFixed(1)}ベル → 実測最高値 ${r.actualPeakPrice}ベル（予測との差 ${priceError>0?"+":""}${priceError.toFixed(1)}ベル）</p>
+   <p>予測時間帯 ${slotLabel(r.predictedPeakSlot)} → 実測 ${slotLabel(r.actualPeakSlot)}（時間差 ${Math.abs(timeError)}枠）</p>
+   <div class="eval-result"><span>実測値は予測範囲内？</span><b>${inRange?"はい":"いいえ"}</b></div>
+  </div>`;
+ }).join("")}</div>`;
+}
+function registerActualResult(id){
+ const record=evaluations.find(r=>r.id===id);
+ if(!record)return;
+ const priceInput=document.querySelector(`[data-actual-price="${id}"]`);
+ const slotInput=document.querySelector(`[data-actual-slot="${id}"]`);
+ const price=Number(priceInput?.value);
+ const slot=slotInput?.value;
+ if(!priceInput?.value.trim()||!Number.isInteger(price)||price<1||price>999999){
+  alert("実際の最高カブ価を1以上の整数で入力してください。");priceInput?.focus();return;
+ }
+ if(slot===""){
+  alert("実際の最高値が出た曜日・時間帯を選択してください。");slotInput?.focus();return;
+ }
+ record.actualPeakPrice=price;
+ record.actualPeakSlot=Number(slot);
+ record.evaluatedAt=new Date().toISOString();
+ try{
+  localStorage.setItem(EVALUATION_STORE,JSON.stringify(evaluations));
+  renderEvaluationPanel();
+  alert("実測結果を登録し、予測誤差を計算しました。");
+ }catch(e){
+  record.actualPeakPrice=null;record.actualPeakSlot=null;record.evaluatedAt=null;
+  alert("保存できませんでした。ブラウザの保存容量や設定を確認してください。");
+  console.error(e);
+ }
+}
+function exportEvaluationCSV(){
+ if(!evaluations.length){alert("出力する検証データがありません。");return;}
+ const head=["予測記録日時","購入価格","予測最高値範囲_下限","予測最高値範囲_上限","予測最高値期待値","予測最高値時間帯","成立シナリオ数","実測最高値","実測最高値時間帯","予測期待値との差","時間帯誤差_枠","実測登録日時"];
+ const rows=evaluations.map(r=>[
+  r.capturedAt,r.buyPrice,r.peakRangeMin,r.peakRangeMax,r.peakExpected,slotLabel(r.predictedPeakSlot),r.scenarioCount,
+  r.actualPeakPrice??"",r.actualPeakSlot===null||r.actualPeakSlot===undefined?"":slotLabel(r.actualPeakSlot),
+  r.evaluatedAt?(Number(r.peakExpected)-Number(r.actualPeakPrice)).toFixed(2):"",
+  r.evaluatedAt?Math.abs(Number(r.predictedPeakSlot)-Number(r.actualPeakSlot)):"",
+  r.evaluatedAt||""
+ ]);
+ const csv=[head,...rows].map(row=>row.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\r\n");
+ const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="turnip_forecast_evaluations.csv";a.click();URL.revokeObjectURL(url);
+}
+function renderRiskAnalysis(){
+ const host=document.getElementById("riskPanel");if(!host)return;
+ const result=analyzeTurnips(week);
+ if(result.status!=="ok"||!result.possibilities||!result.sellTiming){
+  host.innerHTML=`<div class="empty">${result.status==="no-match"?"入力価格と一致するシナリオがないため、リスクを算出できません。":"購入価格とカブ価を入力すると、待機リスクを分析します。"}</div>`;
+  return;
+ }
+ const timing=result.sellTiming;
+ if(timing.status==="no-future"){
+  host.innerHTML=`<div class="empty">最新の入力は今週の最終枠です。将来の売却候補がないため、待機リスクは算出できません。</div>`;
+  return;
+ }
+ const current=timing.currentPrice;
+ let probPeakBelow=0,probFinalBelow=0,expectedFinal=0,expectedDownside=0;
+ let finalMin=Infinity,finalMax=-Infinity,peakMin=Infinity,peakMax=-Infinity;
+ for(const item of result.possibilitiesList||[]){
+  const w=item.probability;
+  const mids=timing.futureIndexes.map(i=>(item.prices[i+2].min+item.prices[i+2].max)/2);
+  const futurePeak=Math.max(...mids);
+  if(futurePeak<current)probPeakBelow+=w;
+  const finalRange=item.prices[13];
+  const finalMid=(finalRange.min+finalRange.max)/2;
+  if(finalMid<current)probFinalBelow+=w;
+  expectedFinal+=w*finalMid;
+  expectedDownside+=w*Math.max(0,current-finalMid);
+  finalMin=Math.min(finalMin,finalRange.min);finalMax=Math.max(finalMax,finalRange.max);
+  peakMin=Math.min(peakMin,...mids);peakMax=Math.max(peakMax,...mids);
+ }
+ const pct=x=>(x*100).toFixed(1)+"%";
+ const expectedFinalRounded=Math.round(expectedFinal*10)/10;
+ const downsideRounded=Math.round(expectedDownside*10)/10;
+ const rows=[
+  ["将来最高値が現在価格を下回るシナリオ重み",pct(probPeakBelow)],
+  ["土曜午後の価格が現在価格を下回るシナリオ重み",pct(probFinalBelow)],
+  ["土曜午後の中点参考値",expectedFinalRounded.toFixed(1)+"ベル"],
+  ["土曜午後の下落幅参考値（加重平均）",downsideRounded.toFixed(1)+"ベル"]
+ ];
+ host.innerHTML=`<div class="risk-grid">
+  <div class="risk-stat"><small>現在の最新実測価格</small><strong>${current}ベル</strong></div>
+  <div class="risk-stat"><small>将来最高値が現在価格未満となる重み</small><strong>${pct(probPeakBelow)}</strong><div class="risk-meter"><span style="width:${Math.min(100,probPeakBelow*100)}%"></span></div></div>
+  <div class="risk-stat"><small>土曜午後が現在価格未満となる重み</small><strong>${pct(probFinalBelow)}</strong><div class="risk-meter"><span style="width:${Math.min(100,probFinalBelow*100)}%"></span></div></div>
+  <div class="risk-stat"><small>土曜午後の中点参考値</small><strong>${expectedFinalRounded.toFixed(1)}ベル</strong></div>
+ </div>
+ <div class="table-wrap"><table class="sell-table"><thead><tr><th>リスク指標</th><th>参考値</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}<tr><td>土曜午後の成立シナリオ範囲</td><td>${finalMin}〜${finalMax}ベル</td></tr><tr><td>将来最高値の成立シナリオ範囲</td><td>${peakMin}〜${peakMax}ベル</td></tr></tbody></table></div>
+ <div class="risk-note">ここでの「シナリオ重み」は、現行モデルの成立シナリオに割り当てられた確率重みの合計です。ゲーム内での実測頻度を保証する確率ではありません。土曜午後の価格・下落幅は各シナリオの価格範囲の中点を代表値として計算した近似です。予測最高値と売却タイミングの既存計算は変更していません。</div>`;
+}
+function renderAnalysis(){
+ const result=analyzeTurnips(week);const status=document.getElementById("analysisStatus");const patterns=document.getElementById("analysisPatterns");const ranges=document.getElementById("forecastTable");const details=document.getElementById("analysisDetails");const patternRanges=document.getElementById("patternRangeTables");
+ if(result.status!=="ok"){
+  status.textContent=result.status==="need-buy"?"購入価格を入力してください。":result.status==="need-prices"?"カブ価を1枠以上入力してください。":"現在の入力と一致する価格シナリオが見つかりませんでした。";
+  renderPatternList(result,"analysisPatterns");ranges.innerHTML="<div class='empty'>分析可能な価格範囲がありません。</div>";if(patternRanges)patternRanges.innerHTML="";renderSellTiming(result,"sellTimingPanel");
+  details.textContent=result.status==="no-match"?`現在の入力値では、実装した生成モデルと一致するシナリオが見つかりませんでした。価格・曜日・午前午後を確認してください。許容幅の調整回数：${result.fudge||0}。`:"価格入力後、価格生成モデルに基づく事後確率を計算します。";return;
+ }
+ status.textContent=`${result.entered}/12枠の実測価格を反映し、${result.possibilities.toLocaleString("ja-JP")}件の有効シナリオを確率重み付きで評価しました。`+(result.fudge?`（価格許容幅の調整：${result.fudge}）`:"");
+ renderPatternList(result,"analysisPatterns");
+ renderSellTiming(result,"sellTimingPanel");
+ const rows=SLOT_KEYS.map((key,i)=>{const [d,p]=key.split("-");const observed=week.prices?.[key];const r=result.allRanges[i];return `<tr><td>${DAYS[Number(d)]} ${p==="AM"?"午前":"午後"}</td><td>${observed===undefined?"未入力":observed+"ベル"}</td><td>${formatRange(r)}</td></tr>`;}).join("");
+ ranges.innerHTML=`<div class="table-wrap"><table><thead><tr><th>時間帯</th><th>実測価格</th><th>全成立シナリオの範囲</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+ if(patternRanges){patternRanges.innerHTML=result.byPattern.filter(x=>x.count>0).sort((a,b)=>b.probability-a.probability).map(p=>{const trs=SLOT_KEYS.map((key,i)=>{const [d,period]=key.split("-");return `<tr><td>${DAYS[Number(d)]} ${period==="AM"?"午前":"午後"}</td><td>${formatRange(p.ranges[i])}</td></tr>`;}).join("");return `<div class="pattern-range-card"><div class="pattern-range-heading"><span><i style="background:${p.color}"></i>${p.name}</span><strong>${(p.probability*100).toFixed(1)}%</strong></div><div class="table-wrap"><table><thead><tr><th>時間帯</th><th>このパターンの価格範囲</th></tr></thead><tbody>${trs}</tbody></table></div></div>`;}).join("")||"<div class='empty'>パターン別の範囲はありません。</div>";}
+ details.textContent=(result.firstBuy?"初回購入週として小型跳ねのみを対象にしています。":"前週パターンに基づく事前確率に、入力価格から計算した各シナリオの尤度を反映しています。")+` 表示確率は価格生成モデルに基づく事後確率の推定値です。価格範囲は各パターンで成立したシナリオの最小〜最大値で、信頼区間ではありません。${result.fudge?"ゲーム側の浮動小数点差を考慮して価格許容幅を"+result.fudge+"ベル分調整しているため、確率は近似的です。":""} 率分布は1/10000単位で離散化して計算しています。売却タイミングの中点参考値は、各成立シナリオの価格範囲の中点を代表値として比較した近似です。モデルは公開されている逆解析情報を参考に実装しており、実機データによる追加検証は今後の課題です。`;
+}
+function renderHistory(){
+ const host=document.getElementById("historyContent");if(!history.length){host.className="empty";host.textContent="保存されたデータはありません。";return;}host.className="table-wrap";
+ host.innerHTML=`<table><thead><tr><th>保存日時</th><th>購入価格</th><th>入力枠</th><th>前週パターン</th></tr></thead><tbody>${history.map(r=>`<tr><td>${new Date(r.updatedAt).toLocaleString("ja-JP")}</td><td>${r.buyPrice||"未入力"}</td><td>${Object.keys(r.prices||{}).length}/12</td><td>${patternName(r.previousPattern)}</td></tr>`).join("")}</tbody></table>`;
+}
+function exportCSV(){
+ if(!history.length&&!week.buyPrice&&!Object.keys(week.prices||{}).length){alert("出力するデータがありません。");return;}
+ const head=["購入価格","初回購入週","前週パターン",...SLOT_KEYS.map(k=>{const [d,p]=k.split("-");return DAYS[Number(d)]+(p==="AM"?"午前":"午後");})];const records=history.length?history:[week];
+ const rows=records.map(r=>[r.buyPrice,r.firstBuy?"はい":"いいえ",patternName(r.previousPattern),...SLOT_KEYS.map(k=>r.prices?.[k]??"")]);const csv=[head,...rows].map(row=>row.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\r\n");
+ const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="turnip_forecast_data.csv";a.click();URL.revokeObjectURL(url);
+}
+document.getElementById("saveForecastSnapshot").addEventListener("click",saveForecastSnapshot);
+document.getElementById("exportEvaluationCsv").addEventListener("click",exportEvaluationCSV);
+document.getElementById("evaluationPending").addEventListener("click",event=>{
+ const button=event.target.closest("[data-complete-evaluation]");
+ if(button)registerActualResult(button.dataset.completeEvaluation);
+});
+document.getElementById("exportCsv").addEventListener("click",exportCSV);document.getElementById("settingsExport").addEventListener("click",exportCSV);
+document.getElementById("deleteWeek").addEventListener("click",()=>{if(!confirm("今週の保存データを削除しますか？"))return;week={buyPrice:"",previousPattern:"",firstBuy:false,prices:{}};history=history.filter(x=>x.weekId!=="current");if(persist()){loadForm();renderAll();}});
+document.getElementById("resetAllData").addEventListener("click",()=>{
+ const message="【完全リセット】\n\n次のデータをすべて削除します。\n・今週の入力・保存データ\n・週間履歴\n・予測結果／実測結果の検証記録\n\nこの操作は取り消せません。事前に必要なデータをバックアップしましたか？\n\n本当に完全リセットしますか？";
+ if(!confirm(message))return;
+ try{
+  localStorage.removeItem(STORE);
+  localStorage.removeItem(HISTORY);
+  localStorage.removeItem(EVALUATION_STORE);
+  week={buyPrice:"",previousPattern:"",firstBuy:false,prices:{}};
+  history=[];
+  evaluations=[];
+  loadForm();
+  renderAll();
+  const status=document.getElementById("snapshotStatus");
+  if(status)status.textContent="すべてのデータを削除し、初期状態に戻しました。";
+  alert("完全リセットが完了しました。すべてのデータを削除しました。");
+ }catch(e){
+  alert("リセット中にエラーが発生しました。ブラウザの保存設定を確認してください。");
+  console.error(e);
+ }
+});
+function renderAll(){renderSaved();renderDashboard();renderHistory();renderAnalysis();renderRiskAnalysis();renderEvaluationPanel();}
+buildPriceFields();loadForm();renderAll();
+
+</script>
+</body>
+</html>
